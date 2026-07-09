@@ -1,7 +1,7 @@
 import { hashOriginalUrl } from "../../domain/hash.js";
 import { validateOriginalUrl, type UrlValidationOptions } from "../../domain/url.js";
 import { DuplicateUrlError, type DynamoLinkRepository } from "../../storage/dynamodb.js";
-import type { ShortLink } from "../../storage/types.js";
+import type { NewShortLink, UrlLookupResult } from "../../storage/types.js";
 import type { RangeAllocator } from "./range-allocator.js";
 
 export interface CreateLinkInput {
@@ -25,13 +25,6 @@ export class CustomCodeNotAllowedError extends Error {
   }
 }
 
-export class UrlHashCollisionError extends Error {
-  constructor() {
-    super("URL hash collision detected");
-    this.name = "UrlHashCollisionError";
-  }
-}
-
 export class CreateLinkService {
   constructor(
     private readonly repository: Pick<DynamoLinkRepository, "getByUrlHash" | "createLink">,
@@ -49,11 +42,11 @@ export class CreateLinkService {
     const existing = await this.repository.getByUrlHash(urlHash);
 
     if (existing) {
-      return this.returnExistingIfExactMatch(existing, originalUrl);
+      return this.returnExisting(existing, originalUrl);
     }
 
     const code = await this.allocator.nextCode();
-    const link: ShortLink = {
+    const link: NewShortLink = {
       code,
       originalUrl,
       urlHash,
@@ -66,7 +59,7 @@ export class CreateLinkService {
       if (error instanceof DuplicateUrlError) {
         const concurrentExisting = await this.repository.getByUrlHash(urlHash);
         if (concurrentExisting) {
-          return this.returnExistingIfExactMatch(concurrentExisting, originalUrl);
+          return this.returnExisting(concurrentExisting, originalUrl);
         }
       }
 
@@ -81,15 +74,11 @@ export class CreateLinkService {
     };
   }
 
-  private returnExistingIfExactMatch(link: ShortLink, originalUrl: string): CreateLinkResult {
-    if (link.originalUrl !== originalUrl) {
-      throw new UrlHashCollisionError();
-    }
-
+  private returnExisting(link: UrlLookupResult, originalUrl: string): CreateLinkResult {
     return {
       code: link.code,
       shortUrl: this.toShortUrl(link.code),
-      originalUrl: link.originalUrl,
+      originalUrl,
       existing: true
     };
   }
