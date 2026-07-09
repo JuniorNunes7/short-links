@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { HttpError, isHealthCheck, readJsonBody, sendError, sendJson, sendNoContent } from "../../http/http.js";
 import { UrlValidationError } from "../../domain/url.js";
-import { CustomCodeNotAllowedError, CreateLinkService, UrlHashCollisionError } from "./create-link.js";
+import { CustomCodeNotAllowedError, CreateLinkService } from "./create-link.js";
 
 export interface CreateServiceServerOptions {
   service: CreateLinkService;
@@ -56,11 +56,6 @@ function handleError(res: ServerResponse, error: unknown): void {
 
   if (error instanceof UrlValidationError || error instanceof CustomCodeNotAllowedError) {
     sendError(res, 400, error.message);
-    return;
-  }
-
-  if (error instanceof UrlHashCollisionError) {
-    sendError(res, 409, "URL hash collision detected");
     return;
   }
 

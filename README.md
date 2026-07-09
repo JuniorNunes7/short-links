@@ -98,16 +98,16 @@ The result is a focused backend where infrastructure and data consistency decisi
 
 ### DynamoDB access model
 
-The table uses a single primary key, `pk`, and stores two lookup records per short link:
+The table uses a single primary key, `pk`, and stores two purpose-specific records per short link:
 
-- `CODE#<code>` resolves redirects quickly;
-- `URL#<sha256(originalUrl)>` detects duplicate submissions and supports idempotent creation.
+- `CODE#<code>` is the canonical redirect record and stores the original URL plus creation metadata;
+- `URL#<sha256(originalUrl)>` is a minimal deduplication lookup and stores the generated short code.
 
 During creation, both records are written with `TransactWriteCommand` and `ConditionExpression`. This prevents partial writes, duplicate URL mappings, and short-code collisions under concurrent requests.
 
 ### URL hashing for idempotency
 
-Before a link is created, the validated URL is hashed with SHA-256. The create service performs a consistent read by URL hash. If the mapping already exists and the original URL matches, the service returns the same short code with `existing: true`.
+Before a link is created, the validated URL is hashed with SHA-256. The create service performs a consistent read by URL hash. If the mapping already exists, the service returns the stored short code with `existing: true`.
 
 This matters because clients can safely retry requests after timeouts or network failures without producing multiple short links for the same destination.
 

@@ -44,8 +44,14 @@ test("integration: DynamoDB repository stores links and allocates ranges", { ski
     };
 
     await repository.createLink(link);
-    assert.deepEqual(await repository.getByCode("0000001"), link);
-    assert.deepEqual(await repository.getByUrlHash("hash"), link);
+    assert.deepEqual(await repository.getByCode("0000001"), {
+      code: "0000001",
+      originalUrl: "https://example.com",
+      createdAt: link.createdAt
+    });
+    assert.deepEqual(await repository.getByUrlHash("hash"), {
+      code: "0000001"
+    });
     await assert.rejects(() => repository.createLink({ ...link, code: "0000002" }), DuplicateUrlError);
   } finally {
     await client.send(new DeleteTableCommand({ TableName: tableName }));

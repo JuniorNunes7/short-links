@@ -5,18 +5,18 @@ import { hashOriginalUrl } from "../src/domain/hash.js";
 import { CreateLinkService } from "../src/services/create-service/create-link.js";
 import { createCreateServiceServer } from "../src/services/create-service/server.js";
 import { DuplicateUrlError } from "../src/storage/dynamodb.js";
-import type { ShortLink } from "../src/storage/types.js";
+import type { NewShortLink, UrlLookupResult } from "../src/storage/types.js";
 
 class MemoryRepository {
-  byHash = new Map<string, ShortLink>();
-  byCode = new Map<string, ShortLink>();
+  byHash = new Map<string, UrlLookupResult>();
+  byCode = new Map<string, NewShortLink>();
   failNextCreateAsDuplicate = false;
 
-  async getByUrlHash(urlHash: string): Promise<ShortLink | null> {
+  async getByUrlHash(urlHash: string): Promise<UrlLookupResult | null> {
     return this.byHash.get(urlHash) ?? null;
   }
 
-  async createLink(link: ShortLink): Promise<void> {
+  async createLink(link: NewShortLink): Promise<void> {
     if (this.failNextCreateAsDuplicate) {
       this.failNextCreateAsDuplicate = false;
       throw new DuplicateUrlError();
@@ -26,7 +26,7 @@ class MemoryRepository {
       throw new DuplicateUrlError();
     }
 
-    this.byHash.set(link.urlHash, link);
+    this.byHash.set(link.urlHash, { code: link.code });
     this.byCode.set(link.code, link);
   }
 }
@@ -66,10 +66,7 @@ test("create service handles concurrent duplicate transaction failure", async ()
   const urlHash = hashOriginalUrl(originalUrl);
 
   repository.byHash.set(urlHash, {
-    code: "0000009",
-    originalUrl,
-    urlHash,
-    createdAt: new Date().toISOString()
+    code: "0000009"
   });
 
   const result = await service.create({ originalUrl });

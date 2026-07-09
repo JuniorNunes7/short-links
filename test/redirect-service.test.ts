@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { get } from "node:http";
 import test from "node:test";
 import { createRedirectServiceServer } from "../src/services/redirect-service/server.js";
-import type { ShortLink } from "../src/storage/types.js";
+import type { CodeLookupResult } from "../src/storage/types.js";
 
 test("redirect service returns 301 with cache headers for known codes", async () => {
-  const link: ShortLink = {
+  const link: CodeLookupResult = {
     code: "0000001",
     originalUrl: "https://example.com",
-    urlHash: "hash",
     createdAt: new Date().toISOString()
   };
   const server = createRedirectServiceServer({

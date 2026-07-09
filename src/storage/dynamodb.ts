@@ -6,7 +6,7 @@ import {
   UpdateCommand
 } from "@aws-sdk/lib-dynamodb";
 import { COUNTER_KEY, codeKey, urlHashKey } from "./keys.js";
-import type { AllocatedRange, CodeLookupItem, ShortLink, UrlLookupItem } from "./types.js";
+import type { AllocatedRange, CodeLookupItem, CodeLookupResult, NewShortLink, UrlLookupItem, UrlLookupResult } from "./types.js";
 
 export interface DynamoLinkRepositoryOptions {
   region: string;
@@ -53,7 +53,7 @@ export class DynamoLinkRepository {
     });
   }
 
-  async getByCode(code: string): Promise<ShortLink | null> {
+  async getByCode(code: string): Promise<CodeLookupResult | null> {
     const result = await this.client.send(
       new GetCommand({
         TableName: this.tableName,
@@ -66,10 +66,10 @@ export class DynamoLinkRepository {
       return null;
     }
 
-    return toShortLink(result.Item as CodeLookupItem);
+    return toCodeLookupResult(code, result.Item as CodeLookupItem);
   }
 
-  async getByUrlHash(urlHash: string): Promise<ShortLink | null> {
+  async getByUrlHash(urlHash: string): Promise<UrlLookupResult | null> {
     const result = await this.client.send(
       new GetCommand({
         TableName: this.tableName,
@@ -82,10 +82,10 @@ export class DynamoLinkRepository {
       return null;
     }
 
-    return toShortLink(result.Item as UrlLookupItem);
+    return toUrlLookupResult(result.Item as UrlLookupItem);
   }
 
-  async createLink(link: ShortLink): Promise<void> {
+  async createLink(link: NewShortLink): Promise<void> {
     try {
       await this.client.send(
         new TransactWriteCommand({
@@ -96,7 +96,8 @@ export class DynamoLinkRepository {
                 Item: {
                   pk: codeKey(link.code),
                   entityType: "CODE",
-                  ...link
+                  originalUrl: link.originalUrl,
+                  createdAt: link.createdAt
                 } satisfies CodeLookupItem,
                 ConditionExpression: "attribute_not_exists(pk)"
               }
@@ -107,7 +108,7 @@ export class DynamoLinkRepository {
                 Item: {
                   pk: urlHashKey(link.urlHash),
                   entityType: "URL",
-                  ...link
+                  code: link.code
                 } satisfies UrlLookupItem,
                 ConditionExpression: "attribute_not_exists(pk)"
               }
@@ -155,12 +156,17 @@ export class DynamoLinkRepository {
   }
 }
 
-function toShortLink(item: CodeLookupItem | UrlLookupItem): ShortLink {
+function toCodeLookupResult(code: string, item: CodeLookupItem): CodeLookupResult {
   return {
-    code: item.code,
+    code,
     originalUrl: item.originalUrl,
-    urlHash: item.urlHash,
     createdAt: item.createdAt
+  };
+}
+
+function toUrlLookupResult(item: UrlLookupItem): UrlLookupResult {
+  return {
+    code: item.code
   };
 }
 

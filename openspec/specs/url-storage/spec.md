@@ -16,11 +16,11 @@ The system SHALL store a URL-hash lookup record for each accepted original URL.
 
 #### Scenario: URL hash lookup item is created
 - **WHEN** a new short link is successfully created
-- **THEN** storage contains a lookup item keyed by the SHA-256 hash of the exact accepted URL string with the generated code and original URL
+- **THEN** storage contains a lookup item keyed by the SHA-256 hash of the exact accepted URL string with the generated code
 
-#### Scenario: URL hash lookup verifies original URL
+#### Scenario: URL hash lookup returns existing code
 - **WHEN** the creation flow finds an existing URL-hash lookup item
-- **THEN** the system compares the stored original URL with the submitted accepted URL string before returning the existing code
+- **THEN** the system returns the generated code stored in the lookup item
 
 ### Requirement: Transactional Link Creation
 The system SHALL create code lookup and URL-hash lookup records atomically for new URLs.
