@@ -1,0 +1,30 @@
+{
+  "name": "short-links",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test \"dist/**/*.test.js\"",
+    "test:unit": "npm run build && node --test \"dist/**/*.test.js\" --test-skip-pattern \"integration\"",
+    "test:integration": "npm run build && node --test \"dist/**/*.integration.test.js\"",
+    "dev:create": "tsx watch src/services/create-service/main.ts",
+    "dev:redirect": "tsx watch src/services/redirect-service/main.ts",
+    "local:init": "tsx scripts/init-local-dynamodb.ts",
+    "terraform:fmt": "terraform -chdir=IaC fmt -recursive",
+    "terraform:validate": "terraform -chdir=IaC validate"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.731.1",
+    "@aws-sdk/lib-dynamodb": "^3.731.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
